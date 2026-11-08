@@ -1,0 +1,29 @@
+# Python
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Raw NASA archive (re-download with scripts/fetch_nasa.py)
+data/raw/
+data/uploads/
+
+# Runtime
+streamlit.log
+streamlit.err.log
+*.log
+
+# Local credentials and scratch scripts
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+_nb*.py
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

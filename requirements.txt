@@ -1,0 +1,12 @@
+# CELLWISE dashboard - Python dependencies
+# Verified on Windows 11 with Python 3.12.
+
+streamlit>=1.66.0      # verified with the current width, table and segmented-control APIs
+pandas>=2.2.0
+numpy>=1.26.0
+scikit-learn>=1.4.0    # Linear Regression + Random Forest only
+plotly>=5.20.0
+scipy>=1.11.0          # MATLAB .mat import
+joblib>=1.3.0
+pyserial>=3.5          # ESP32 USB serial (Hardware Mode)
+openpyxl>=3.1.0        # optional Excel uploads

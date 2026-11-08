@@ -1,0 +1,22 @@
+[theme]
+base = "light"
+primaryColor = "#355D7D"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#202D3D"
+font = "sans serif"
+
+[server]
+headless = true
+# Keeping this off prevents a code edit from dropping a live device connection
+# in the middle of a hardware test. Restart the server after changing code.
+runOnSave = false
+maxUploadSize = 250
+fileWatcherType = "auto"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = true
