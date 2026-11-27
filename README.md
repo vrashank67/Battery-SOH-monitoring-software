@@ -40,7 +40,7 @@ inspection or reprocessing, optionally run:
 
 | Page | Purpose |
 |---|---|
-| Project overview | Objective, evidence, implemented components and pending work |
+| Project overview | Objective, analysis workflow and dataset evidence |
 | Dataset validation | Two capacity models, held-out predictions, per-battery errors, data import and CSV export |
 | Hardware interface | Future USB serial integration; real device measurements only |
 
@@ -48,18 +48,14 @@ The interface uses a light background, muted colours, flat cards and labelled
 axes. There are no glowing effects, animated gauges or inferred health grades.
 
 For a 3–4 minute review, show the overview, explain a held-out prediction and
-its error, then show the prepared hardware interface. Finish with the paired
-pulse/reference-capacity experiment needed for the next phase. Download the
+its error, then explain the model inputs and validation method. Download the
 review notes from the overview or read `docs/phase2_review.md`.
 
 Before the evaluation, use **Download offline review report** on Project overview.
 The HTML file includes the model comparison, interactive measured/predicted
-capacity graphs and Phase 3 plan. Open it in a browser without internet, or use
+capacity graphs and review notes. Open it in a browser without internet, or use
 the browser's Print command to save a PDF. In Dataset validation, select a
 battery and a discharge cycle to explain the corresponding held-out prediction.
-
-Current hardware status: components acquired; ESP32 header soldering, circuit
-assembly and bench validation are pending.
 
 ## Dataset baseline
 
@@ -88,16 +84,7 @@ used by the UI. Model selection uses these same folds, so the winning score is
 exploratory. Four batteries are too few to establish broad real-world accuracy.
 A one-battery upload uses a random cycle split and is labelled as optimistic.
 
-## Next phase: build the experimental link
-
-1. Assemble the rig and verify sensors, timestamps and the actual load waveform.
-2. Pair every pulse response with a reference full-discharge capacity measurement.
-3. Record cell chemistry, rating, state of charge, temperature, rest time and pulse settings.
-4. Extract pulse-specific voltage-step and recovery features with a fixed protocol.
-5. Train a pulse-to-capacity model and reserve unseen batteries for final testing.
-6. Report MAE in Ah and SOH percentage points, repeatability and test duration.
-
-No experimental pulse accuracy or hardware completion is claimed in this phase.
+These full-discharge results do not establish short-pulse prediction accuracy.
 Capacity-based SOH describes charge storage, not battery safety certification.
 
 ## Future hardware interface

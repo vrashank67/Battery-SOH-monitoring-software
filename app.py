@@ -237,7 +237,7 @@ def current_bundle(dataset: dl.Dataset, features: list[str]) -> ml.ModelBundle:
 st.html('<div class="cw-eyebrow">CELLWISE / PHASE 2 PROJECT</div>')
 st.title("Battery state of health estimation")
 st.html('<p class="cw-intro">A software prototype for a proposed short electrical pulse test. '
-        'Dataset analysis supports software development before hardware integration.</p>')
+        'Explore battery ageing data, capacity predictions and model evaluation.</p>')
 if st.session_state.get("workspace") not in (None, "Project overview", "Dataset validation", "Hardware interface"):
     st.session_state.pop("workspace", None)
 mode = st.segmented_control(
@@ -794,16 +794,9 @@ A cell at 90 % SOH can still be dangerous.
 # =========================================================================== #
 def render_hardware_mode() -> None:
     bundle = None
-    note("<b>Components acquired; assembly pending.</b> ESP32 header pins still need soldering. "
-         "The circuit, sensors and firmware have not yet been tested together. "
-         "Completed device tests report measurements only; a pulse-to-SOH model has not been calibrated.")
-    with st.expander("Hardware integration plan", expanded=True):
-        st.markdown("1. Solder ESP32 headers and verify the board connection.\n"
-                    "2. Assemble the circuit and verify individual sensor readings.\n"
-                    "3. Check load control, timing and shutdown behaviour on the bench.\n"
-                    "4. Collect paired pulse-response and reference-capacity measurements.\n"
-                    "5. Train and evaluate the pulse model on separate batteries.")
-    section("Device connection", "prepared USB serial interface · bench validation pending")
+    note("<b>Device measurements.</b> This interface receives voltage, current and temperature over USB serial. "
+         "The full-discharge model is not applied to pulse measurements.")
+    section("Device connection", "ESP32 over USB serial")
 
     ctl2, ctl3, ctl4 = st.columns([2, 1, 1], vertical_alignment="bottom")
     device = st.session_state.get("device")
@@ -979,7 +972,7 @@ def live_panel(device, bundle) -> None:
         with r2:
             card("Mean pulse current", fmt(features["mean_current_a"], 3), "A", "loaded samples only")
         with r3:
-            card("Pulse SOH", "Pending", "", "requires a calibrated pulse model")
+            card("Pulse SOH", "Not estimated", "", "full-discharge model does not accept pulse data")
         note("No capacity or SOH is inferred from the discharge-trained model. "
              "Pair pulse tests with reference capacity measurements to calibrate this step.")
 
@@ -1025,15 +1018,12 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
         "# CELLWISE — Phase 2 review notes", "",
         "## Project objective", "",
         "Develop a device that estimates capacity-based battery state of health from a short controlled discharge pulse.",
-        "The current deliverable is a software prototype. Physical pulse-to-SOH validation is pending.", "",
-        "## Completed in this phase", "",
+        "The dashboard evaluates capacity estimation using full-discharge summaries.", "",
+        "## Analysis method", "",
         "- Dataset loading and feature extraction.",
         "- Linear Regression and Random Forest capacity estimation.",
         "- Validation with battery groups separated where multiple cells are available.",
-        "- An interface and protocol for future ESP32 integration; bench validation is pending.", "",
-        "## Hardware status", "",
-        "Components have been acquired. ESP32 header soldering, circuit assembly and bench testing are pending.",
-        "No physical pulse-to-SOH accuracy has been established.", "",
+        "- Capacity-based SOH calculated relative to rated capacity.", "",
         "## Evidence from the active dataset", "",
         f"Source: {dataset.source}",
         f"Synthetic data: {'yes — these metrics are illustrative only' if dataset.is_synthetic else 'no'}",
@@ -1054,22 +1044,15 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
         "They do not establish rapid pulse-test accuracy. The same folds are used to compare models, so the winning model's score is exploratory rather than an independent final test.",
         "A small number of batteries limits generalisation. Repeated cycles from one battery are not independent new batteries.",
         *[f"- {warning}" for warning in bundle.warnings], "",
-        "## Next phase: experimental validation", "",
-        "1. Solder the ESP32 headers, assemble the pulse rig and verify sensor calibration, timestamps and the actual load waveform.",
-        "2. Record pulse response and a reference full-discharge capacity for each cell at each ageing checkpoint.",
-        "3. Record cell chemistry, rating, state of charge, temperature, rest period and pulse settings.",
-        "4. Extract voltage step, apparent resistance and recovery features using a fixed protocol.",
-        "5. Train a pulse-specific model; keep every test of a battery in one split, and reserve unseen batteries for final evaluation.",
-        "6. Report MAE in Ah and SOH percentage points, repeatability and test duration under defined conditions.", "",
         "## Suggested demonstration (3–4 minutes)", "",
-        "1. Open Project overview and state that Phase 2 delivers software evidence before hardware integration.",
+        "1. Open Project overview and explain the objective and analysis method.",
         "2. Open Dataset validation, compare the two models and explain why a whole battery is held out.",
-        "3. Show the prepared hardware interface and explain which measurements the physical rig must collect.",
-        "4. End with the paired pulse/reference-capacity experiment planned for the next phase.", "",
+        "3. Select a battery and cycle, then compare the measured and predicted capacity.",
+        "4. Explain the model error and the difference between full-discharge and pulse measurements.", "",
         "## A concise opening statement", "",
         "> Our proposed device will estimate battery state of health using a short electrical pulse. "
-        "In Phase 2 we implemented the data pipeline, compared capacity models on an existing ageing dataset, "
-        "and prepared the hardware communication interface. Hardware collection and validation of the pulse-to-SOH mapping are the next steps.", "",
+        "This dashboard compares capacity models on an existing ageing dataset using full-discharge summaries. "
+        "Its held-out predictions evaluate that dataset task, rather than short-pulse accuracy.", "",
         "## References", "",
         "- NASA Li-ion Battery Aging Datasets: https://data.nasa.gov/dataset/li-ion-battery-aging-datasets",
         "- NASA PCoE repository: https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/", "",
@@ -1118,15 +1101,15 @@ pre {{ white-space:pre-wrap; font:inherit; overflow-wrap:anywhere; }}
 @media print {{ body {{ background:white; }} main {{ margin:0; padding:0; border:0; }} }}
 </style></head><body><main>
 <p class="muted">CELLWISE / PHASE 2 OF 3</p><h1>Battery state of health estimation</h1>
-<p class="scope">Software baseline completed. Components acquired; ESP32 header soldering and hardware integration pending.
-These results evaluate full-discharge data. Short-pulse health prediction requires experimental validation.</p>
+<p class="scope">These results evaluate capacity estimation from full-discharge data.
+They do not establish short-pulse health prediction accuracy.</p>
 <h2>Model evaluation</h2><p>{bundle.n_rows} usable cycles across {bundle.n_cells} batteries.
 Validation: {escape(bundle.split_label)}. Source: {escape(dataset.source)}.</p>
 {metrics}<p class="muted">MAE and RMSE are errors in Ah; lower is better. R² is a comparison with a mean-capacity baseline,
 not a percentage accuracy. Model selection uses these same validation folds.</p>
 <h2>Measured and predicted capacity</h2><p>Solid lines show measured capacity; dashed lines show held-out predictions.
 Click a legend entry to hide a line; double-click to isolate it.</p>{graph}
-<h2>Review notes and Phase 3 plan</h2><pre>{notes}</pre>
+<h2>Review notes</h2><pre>{notes}</pre>
 <p class="muted">This file includes the chart library and opens offline. Use the browser Print command to save a PDF.</p>
 </main></body></html>"""
 
@@ -1137,14 +1120,14 @@ def render_overview() -> None:
         dataset = dl.demo_dataset()
         st.session_state["dataset_cache"] = dataset
     bundle = current_bundle(dataset, list(dl.DEFAULT_FEATURES))
-    section("Phase 2 of 3 · Software development and evaluation", "components acquired · assembly pending")
+    section("Battery health analysis", "dataset, models and evaluation")
     if dataset.is_synthetic:
         note("<b>Synthetic dataset active.</b> No measured dataset is loaded. "
              "The model results on this page demonstrate software behaviour only.", "warn")
     st.markdown(
         "The proposed device applies a short controlled load, records the battery’s electrical response, "
-        "and uses a calibrated model to estimate state of health. This phase implements the analysis "
-        "software while the physical rig is being developed."
+        "and uses a calibrated model to estimate state of health. This dashboard explores capacity "
+        "estimation using recorded full-discharge data."
     )
     cols = st.columns(4, gap="medium")
     with cols[0]:
@@ -1155,20 +1138,20 @@ def render_overview() -> None:
         card("Best validation MAE", fmt(bundle.best_metrics.get("MAE (Ah)"), 3), "Ah",
              "discharge-based estimate only")
     with cols[3]:
-        card("Pulse-to-SOH validation", "Pending", note="requires paired hardware measurements")
+        card("Models compared", "2", note="Linear Regression and Random Forest")
     st.caption(f"Active data: {dataset.source}. Model errors are calculated from held-out predictions.")
     st.caption(
         f"The {bundle.best_name} baseline has an average absolute error of "
         f"{bundle.best_metrics['MAE (Ah)'] * 1000:.0f} mAh on held-out cycles. "
-        "This describes the dataset experiment; pulse-test accuracy is still to be measured."
+        "This error describes the full-discharge task; it does not measure pulse-test accuracy."
     )
 
-    section("Proposed measurement workflow", "current software → future hardware validation")
+    section("Proposed measurement workflow", "short electrical pulse method")
     steps = [
         ("01 / EXCITE", "Apply a short pulse", "A controlled load draws current for a defined time."),
         ("02 / RECORD", "Capture the response", "Measure voltage, current and temperature before, during and after the pulse."),
         ("03 / EXTRACT", "Describe the response", "Calculate the voltage step, apparent resistance and recovery behaviour."),
-        ("04 / ESTIMATE", "Calibrate against capacity", "Learn SOH from paired pulse and reference-capacity data. Pending."),
+        ("04 / ESTIMATE", "Calibrate against capacity", "Learn SOH from paired pulse and reference-capacity data."),
     ]
     for col, (index, title, body) in zip(st.columns(4, gap="medium"), steps):
         with col:
@@ -1176,38 +1159,29 @@ def render_overview() -> None:
 
     left, right = st.columns([1.15, 1], gap="large")
     with left:
-        section("What is ready", "Phase 2 deliverables")
+        section("Analysis workflow")
         st.table(pd.DataFrame([
-            {"Component": "Dataset import and feature extraction", "Status": "Implemented"},
-            {"Component": "Two capacity models and grouped validation", "Status": "Implemented"},
-            {"Component": "Hardware components", "Status": "Acquired"},
-            {"Component": "ESP32 header soldering and circuit assembly", "Status": "Pending"},
-            {"Component": "ESP32 communication interface", "Status": "Prepared; bench test pending"},
-            {"Component": "Physical pulse-to-SOH calibration", "Status": "Pending hardware"},
+            {"Step": "Input", "Method": "Full-discharge voltage, current and temperature summaries"},
+            {"Step": "Model", "Method": "Linear Regression and Random Forest"},
+            {"Step": "Validation", "Method": bundle.split_label},
+            {"Step": "Output", "Method": "Estimated capacity (Ah) and capacity-based SOH (%)"},
         ]), hide_index=True, width="stretch")
     with right:
         section("How to interpret the results")
         st.markdown(
             "**Dataset validation** tests capacity estimation using full discharge summaries. "
             "It establishes a software baseline.\n\n"
-            "**The next milestone** is collecting paired pulse responses and measured capacities, "
-            "then evaluating a pulse-specific model on unseen batteries."
+            "**Capacity-based SOH** expresses the estimated capacity as a percentage of rated capacity. "
+            "Held-out errors show how closely the model reproduces measured capacities."
         )
-        st.markdown("**Phase 3 milestones**\n\n"
-                    "1. Complete soldering, assembly and sensor checks.\n"
-                    "2. Verify the pulse waveform and collect paired measurements.\n"
-                    "3. Train the pulse model and evaluate on unseen batteries.")
     note("<b>Scope of this review:</b> the current model estimates capacity from full discharge summaries. "
-         "A validated link from short pulse response to SOH still requires paired experimental measurements.")
-    with st.expander("Presentation notes and next experiment"):
+         "These results do not evaluate SOH prediction from a short pulse.")
+    with st.expander("Presentation notes"):
         st.markdown(
-            "1. Explain the objective and current phase.\n"
+            "1. Explain the objective and analysis method.\n"
             "2. Show dataset predictions and the error on held-out batteries.\n"
-            "3. Show the prepared hardware interface.\n"
-            "4. Explain what remains to be measured with the physical rig.\n\n"
-            "For the next experiment, pair each pulse test with a reference capacity test. Record state of charge, "
-            "temperature, chemistry, rest time and load settings. Keep all records from one battery in the same "
-            "training or test group to avoid leakage. Reserve separate batteries for the final evaluation."
+            "3. Select a battery and cycle to explain one prediction.\n"
+            "4. Explain the error metrics and the scope of the full-discharge model."
         )
     section("Evaluation handout", "save before your presentation")
     st.caption("The HTML report includes model results, interactive graphs and review notes. "
