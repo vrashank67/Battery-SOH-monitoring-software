@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import hashlib
 import time
+from html import escape
 from datetime import datetime, timezone
 
 import numpy as np
@@ -59,14 +60,14 @@ h1 {{ font-size: 2.15rem !important; font-weight: 650 !important; padding-top: .
 h2 {{ font-size: 1.3rem !important; }}
 h3 {{ font-size: 1.05rem !important; }}
 hr {{ border-color: {BORDER}; }}
-.cw-eyebrow {{ font-size: .73rem; color: {MUTED}; letter-spacing: .14em; font-weight: 650; }}
+.cw-eyebrow {{ font-size: .85rem; color: {MUTED}; letter-spacing: .12em; font-weight: 650; }}
 .cw-intro {{ color: {MUTED}; max-width: 800px; font-size: .95rem; line-height: 1.65; margin: 0 0 20px; }}
 .cw-card {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 6px;
     padding: 18px; min-height: 150px; box-sizing: border-box; box-shadow: none; }}
-.cw-label {{ font-size: .76rem; color: {MUTED}; font-weight: 600; }}
+.cw-label {{ font-size: .9rem; color: {MUTED}; font-weight: 600; }}
 .cw-value {{ font-size: 1.8rem; font-weight: 650; color: {TEXT}; margin-top: 7px; line-height: 1.2; }}
 .cw-unit {{ font-size: .85rem; font-weight: 400; color: {MUTED}; margin-left: 5px; }}
-.cw-note {{ font-size: .76rem; color: {DIM}; margin-top: 8px; line-height: 1.45; }}
+.cw-note {{ font-size: .875rem; color: {MUTED}; margin-top: 8px; line-height: 1.5; }}
 .cw-pill {{ display: inline-flex; align-items: center; gap: 6px; font-size: .72rem;
     font-weight: 600; padding: 4px 9px; border-radius: 4px; border: 1px solid {BORDER};
     background: #EEF1F4; color: {MUTED}; white-space: nowrap; }}
@@ -75,17 +76,17 @@ hr {{ border-color: {BORDER}; }}
 .t-amber {{ background: #F5F0E6; color: #7B602E; }}
 .t-red {{ background: #F6EEEE; color: #8D4646; }}
 .cw-sec {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-    gap: 6px; margin: 20px 0 10px; }}
+    gap: 6px; margin: 26px 0 12px; }}
 .cw-sec h3 {{ font-size: 1.04rem; margin: 0; font-weight: 650; color: {TEXT}; }}
-.cw-sec span {{ font-size: .75rem; color: {DIM}; }}
+.cw-sec span {{ font-size: .875rem; color: {MUTED}; }}
 .cw-note-box {{ border: 1px solid {BORDER}; background: #EDF1F5;
     border-left: 3px solid {CYAN}; border-radius: 4px; padding: 12px 15px;
-    font-size: .85rem; color: {MUTED}; line-height: 1.6; margin: 10px 0; }}
+    font-size: .95rem; color: {MUTED}; line-height: 1.6; margin: 10px 0; }}
 .cw-note-box b {{ color: {TEXT}; }}
 .n-warn {{ background: #F7F3EB; border-left-color: {AMBER}; }}
 .n-good {{ background: #EEF4F0; border-left-color: {GREEN}; }}
 .n-bad {{ background: #F7EEEE; border-left-color: {RED}; }}
-[data-testid="stWidgetLabel"] p {{ font-size: .82rem !important; color: {MUTED}; font-weight: 500; }}
+[data-testid="stWidgetLabel"] p {{ font-size: .9rem !important; color: {MUTED}; font-weight: 500; }}
 .stButton > button, .stDownloadButton > button {{ border-radius: 4px; font-size: .85rem; font-weight: 500; }}
 [data-testid="stDataFrame"] {{ border: 1px solid {BORDER}; border-radius: 5px; overflow: hidden; }}
 [data-testid="stExpander"] {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 5px; }}
@@ -93,10 +94,10 @@ hr {{ border-color: {BORDER}; }}
 [data-testid="stMetric"] {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 5px; padding: 12px; }}
 [data-testid="stSegmentedControl"] {{ margin: 10px 0 18px; }}
 .cw-step {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 5px;
-    padding: 16px; height: 190px; box-sizing: border-box; }}
-.cw-step small {{ color: {CYAN}; font-size: .73rem; font-weight: 650; }}
+    padding: 16px; min-height: 190px; box-sizing: border-box; }}
+.cw-step small {{ color: {CYAN}; font-size: .8rem; font-weight: 650; }}
 .cw-step strong {{ display: block; margin: 7px 0; font-size: .94rem; color: {TEXT}; }}
-.cw-step p {{ margin: 0; font-size: .8rem; color: {MUTED}; line-height: 1.5; }}
+.cw-step p {{ margin: 0; font-size: .9rem; color: {MUTED}; line-height: 1.6; }}
 @media (max-width: 700px) {{
     .block-container {{ padding-top: 1.5rem; }}
     h1 {{ font-size: 1.7rem !important; }}
@@ -373,12 +374,20 @@ def render_dataset_mode() -> None:
         card("Average capacity", fmt(measured_avg, 2), "Ah",
              "measured, latest cycle per cell", BLUE)
     with cols[2]:
-        card("Average SOH", fmt(soh_avg, 1), "%",
+        card("Average estimated SOH", fmt(soh_avg, 1), "%",
              f"held-out predictions · measured {measured_soh_avg:.1f}%",
              GREEN if soh_avg >= 80 else AMBER)
     with cols[3]:
         card("Model MAE", fmt(best.get("MAE (Ah)"), 3), "Ah",
              f"{bundle.best_name} · {bundle.split_label}", "#7D718A")
+
+    st.caption(
+        f"MAE means average absolute prediction error: {best['MAE (Ah)'] * 1000:.0f} mAh "
+        "on held-out cycles. It is an average across the dataset, not a guaranteed error for each battery."
+    )
+    if "duration_s" in bundle.features:
+        st.warning("Discharge duration is enabled for the leakage demonstration. "
+                   "Turn it off under ‘About the model and its limits’ to return to the baseline results.")
 
     st.write("")
 
@@ -448,7 +457,7 @@ def render_dataset_mode() -> None:
                    "Above the line = capacity overestimated; below = underestimated. Both axes use the same scale.")
 
     # ---------------- D. one battery analysis ---------------- #
-    section("Battery analysis", "latest held-out prediction per cell · full discharge features")
+    section("Explain one prediction", "select a cycle · full discharge features")
     fleet = cycles[bundle.features].mean()
 
     top_a, top_b, top_c = st.columns([1.05, 1.05, 2.2], vertical_alignment="center")
@@ -508,12 +517,17 @@ def render_dataset_mode() -> None:
     else:
         with top_b:
             valid_cells = sorted(cycles["cell_id"].unique())
-            cell = st.selectbox("Battery ID", valid_cells, index=len(valid_cells) - 1,
-                                label_visibility="collapsed")
-        row = latest[latest["cell_id"].astype(str) == cell]
-        if row.empty:
-            row = cycles[cycles["cell_id"].astype(str) == cell].tail(1)
-        row = row.iloc[0]
+            if graph_cell != "All batteries":
+                cell = graph_cell
+                st.caption(f"Battery {cell} · same as the graph")
+            else:
+                cell = st.selectbox("Battery ID", valid_cells, index=len(valid_cells) - 1)
+        cell_cycles = cycles[cycles["cell_id"].astype(str) == cell].sort_values("cycle_index")
+        cycle_options = cell_cycles["cycle_index"].unique().tolist()
+        cycle_index = st.selectbox("Discharge cycle to explain", cycle_options,
+                                   index=len(cycle_options) - 1, key=f"analysis_cycle_{cell}",
+                                   help="Choose a cycle from the graph. Estimates use the validation split described above.")
+        row = cell_cycles[cell_cycles["cycle_index"] == cycle_index].iloc[0]
         estimated = float(row["predicted_ah"])
         rated = float(row["rated_ah"])
         soh = 100.0 * estimated / rated if rated and math.isfinite(rated) else float("nan")
@@ -558,7 +572,7 @@ def render_dataset_mode() -> None:
     with why_col:
         st.html(
             f'<div class="cw-card" style="min-height:0;padding:14px 16px">'
-            f'<div class="cw-label">Why this prediction?</div>'
+            f'<div class="cw-label">What the model uses</div>'
             f'<div style="font-size:.86rem;color:#526174;line-height:1.62;margin-top:8px">'
             f'{explanation}</div></div>'
         )
@@ -577,7 +591,7 @@ def render_dataset_mode() -> None:
             column_config={
                 "Measured (Ah)": st.column_config.NumberColumn(format="%.3f"),
                 "Predicted (Ah)": st.column_config.NumberColumn(format="%.3f"),
-                "SOH (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f"),
+                "SOH (%)": st.column_config.NumberColumn("Estimated SOH (%)", format="%.1f"),
             },
         )
 
@@ -596,6 +610,8 @@ def render_dataset_mode() -> None:
             f"Validation: {bundle.split_label}. "
             f"Metrics come from {bundle.n_rows} cycles across {bundle.n_cells} batteries."
         )
+        st.caption("Lower MAE and RMSE mean smaller errors. R² compares the predictions with a mean-capacity baseline; "
+                   "a negative value means the model performs worse than that baseline on these validation results.")
 
     with st.expander("Validation details by battery"):
         evaluation = bundle.oof.copy()
@@ -778,9 +794,16 @@ A cell at 90 % SOH can still be dangerous.
 # =========================================================================== #
 def render_hardware_mode() -> None:
     bundle = None
-    note("<b>Hardware integration is pending.</b> This interface is prepared for a future ESP32 rig. "
+    note("<b>Components acquired; assembly pending.</b> ESP32 header pins still need soldering. "
+         "The circuit, sensors and firmware have not yet been tested together. "
          "Completed device tests report measurements only; a pulse-to-SOH model has not been calibrated.")
-    section("Pulse test", "ESP32 over USB serial · the device enforces its own safety limits")
+    with st.expander("Hardware integration plan", expanded=True):
+        st.markdown("1. Solder ESP32 headers and verify the board connection.\n"
+                    "2. Assemble the circuit and verify individual sensor readings.\n"
+                    "3. Check load control, timing and shutdown behaviour on the bench.\n"
+                    "4. Collect paired pulse-response and reference-capacity measurements.\n"
+                    "5. Train and evaluate the pulse model on separate batteries.")
+    section("Device connection", "prepared USB serial interface · bench validation pending")
 
     ctl2, ctl3, ctl4 = st.columns([2, 1, 1], vertical_alignment="bottom")
     device = st.session_state.get("device")
@@ -805,6 +828,7 @@ def render_hardware_mode() -> None:
                 try:
                     new_device = hw.SerialDevice(port, int(baud))
                     new_device.connect()
+                    st.session_state.pop("hw_error", None)
                     st.session_state["device"] = new_device
                     st.session_state["hw_buffer"] = []
                     st.session_state["hw_result"] = None
@@ -1007,6 +1031,9 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
         "- Linear Regression and Random Forest capacity estimation.",
         "- Validation with battery groups separated where multiple cells are available.",
         "- An interface and protocol for future ESP32 integration; bench validation is pending.", "",
+        "## Hardware status", "",
+        "Components have been acquired. ESP32 header soldering, circuit assembly and bench testing are pending.",
+        "No physical pulse-to-SOH accuracy has been established.", "",
         "## Evidence from the active dataset", "",
         f"Source: {dataset.source}",
         f"Synthetic data: {'yes — these metrics are illustrative only' if dataset.is_synthetic else 'no'}",
@@ -1017,8 +1044,10 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
     for _, row in bundle.metrics.iterrows():
         lines.append(f"| {row['Model']} | {row['MAE (Ah)']:.4f} | {row['RMSE (Ah)']:.4f} | {row['R²']:.3f} |")
     lines += [
-        "", "Inputs: mean discharge voltage, minimum discharge voltage, mean current and maximum temperature.",
-        "Full discharge duration is excluded because it reveals capacity under constant current.",
+        "", "Inputs: " + ", ".join(dl.FEATURE_INFO[f]["label"].lower() for f in bundle.features) + ".",
+        ("Discharge duration is ENABLED for a leakage demonstration; these are not the default baseline results."
+         if "duration_s" in bundle.features else
+         "Full discharge duration is excluded because it reveals capacity under constant current."),
         "SOH (%) = estimated capacity (Ah) / rated capacity (Ah) × 100.", "",
         "## What these results establish", "",
         "The software estimates capacity retrospectively from full discharge summaries. The errors above belong to that task.",
@@ -1026,7 +1055,7 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
         "A small number of batteries limits generalisation. Repeated cycles from one battery are not independent new batteries.",
         *[f"- {warning}" for warning in bundle.warnings], "",
         "## Next phase: experimental validation", "",
-        "1. Assemble the pulse rig and verify sensor calibration, timestamps and the actual load waveform.",
+        "1. Solder the ESP32 headers, assemble the pulse rig and verify sensor calibration, timestamps and the actual load waveform.",
         "2. Record pulse response and a reference full-discharge capacity for each cell at each ageing checkpoint.",
         "3. Record cell chemistry, rating, state of charge, temperature, rest period and pulse settings.",
         "4. Extract voltage step, apparent resistance and recovery features using a fixed protocol.",
@@ -1049,13 +1078,66 @@ def phase2_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
     return "\n".join(lines)
 
 
+def offline_report(dataset: dl.Dataset, bundle: ml.ModelBundle) -> str:
+    """A self-contained review handout; charts work without an internet connection."""
+    pred_col = "forest" if bundle.best_name == ml.FOREST else "linear"
+    cells = sorted(bundle.oof["cell_id"].astype(str).unique())
+    columns = min(2, len(cells))
+    rows = math.ceil(len(cells) / columns)
+    fig = go.Figure().set_subplots(rows=rows, cols=columns,
+                                   subplot_titles=[escape(cell) for cell in cells],
+                                   vertical_spacing=min(.12, .6 / rows))
+    for i, cell in enumerate(cells):
+        part = bundle.oof[bundle.oof["cell_id"].astype(str) == cell].sort_values("cycle_index")
+        for column, label, dash in [("measured", "measured", "solid"),
+                                     (pred_col, "predicted", "dash")]:
+            fig.add_trace(go.Scatter(
+                x=part["cycle_index"], y=part[column], name=label.capitalize(),
+                legendgroup=label, showlegend=i == 0,
+                line=dict(color=CYAN if label == "measured" else AMBER, width=2, dash=dash),
+                hovertemplate=f"{escape(cell)} {label}<br>Cycle %{{x}}<br>%{{y:.3f}} Ah<extra></extra>",
+            ), row=i // columns + 1, col=i % columns + 1)
+    fig.update_layout(template="plotly_white", height=max(400, rows * 310), font=dict(size=14),
+                      legend=dict(orientation="h", y=1.12), margin=dict(l=65, r=25, t=70, b=65))
+    fig.update_xaxes(title_text="Discharge cycle", nticks=5, automargin=True)
+    fig.update_yaxes(title_text="Capacity (Ah)", tickformat=".2f", automargin=True)
+    graph = fig.to_html(full_html=False, include_plotlyjs=True,
+                        config={"displaylogo": False, "responsive": True})
+    metrics = bundle.metrics.to_html(index=False, border=0, float_format=lambda v: f"{v:.4f}")
+    notes = escape(phase2_report(dataset, bundle))
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CELLWISE — Phase 2 review</title><style>
+body {{ font:16px/1.65 'Segoe UI',sans-serif; color:#202D3D; background:#F5F6F8; margin:0; }}
+main {{ max-width:1040px; margin:32px auto; padding:32px; background:white; border:1px solid #DCE2E8; }}
+h1 {{ font-size:30px; margin-bottom:8px; }} h2 {{ font-size:21px; margin-top:30px; }}
+.muted {{ color:#526174; }} .scope {{ padding:16px; background:#EDF1F5; border-left:3px solid #355D7D; }}
+table {{ border-collapse:collapse; width:100%; }} th,td {{ padding:12px; border-bottom:1px solid #DCE2E8; text-align:left; }}
+pre {{ white-space:pre-wrap; font:inherit; overflow-wrap:anywhere; }}
+@media(max-width:700px) {{ main {{ margin:0; padding:18px; }} }}
+@media print {{ body {{ background:white; }} main {{ margin:0; padding:0; border:0; }} }}
+</style></head><body><main>
+<p class="muted">CELLWISE / PHASE 2 OF 3</p><h1>Battery state of health estimation</h1>
+<p class="scope">Software baseline completed. Components acquired; ESP32 header soldering and hardware integration pending.
+These results evaluate full-discharge data. Short-pulse health prediction requires experimental validation.</p>
+<h2>Model evaluation</h2><p>{bundle.n_rows} usable cycles across {bundle.n_cells} batteries.
+Validation: {escape(bundle.split_label)}. Source: {escape(dataset.source)}.</p>
+{metrics}<p class="muted">MAE and RMSE are errors in Ah; lower is better. R² is a comparison with a mean-capacity baseline,
+not a percentage accuracy. Model selection uses these same validation folds.</p>
+<h2>Measured and predicted capacity</h2><p>Solid lines show measured capacity; dashed lines show held-out predictions.
+Click a legend entry to hide a line; double-click to isolate it.</p>{graph}
+<h2>Review notes and Phase 3 plan</h2><pre>{notes}</pre>
+<p class="muted">This file includes the chart library and opens offline. Use the browser Print command to save a PDF.</p>
+</main></body></html>"""
+
+
 def render_overview() -> None:
     dataset = current_dataset()
     if dataset is None:
         dataset = dl.demo_dataset()
         st.session_state["dataset_cache"] = dataset
     bundle = current_bundle(dataset, list(dl.DEFAULT_FEATURES))
-    section("Phase 2 · Software development and evaluation", "hardware integration pending")
+    section("Phase 2 of 3 · Software development and evaluation", "components acquired · assembly pending")
     if dataset.is_synthetic:
         note("<b>Synthetic dataset active.</b> No measured dataset is loaded. "
              "The model results on this page demonstrate software behaviour only.", "warn")
@@ -1075,6 +1157,11 @@ def render_overview() -> None:
     with cols[3]:
         card("Pulse-to-SOH validation", "Pending", note="requires paired hardware measurements")
     st.caption(f"Active data: {dataset.source}. Model errors are calculated from held-out predictions.")
+    st.caption(
+        f"The {bundle.best_name} baseline has an average absolute error of "
+        f"{bundle.best_metrics['MAE (Ah)'] * 1000:.0f} mAh on held-out cycles. "
+        "This describes the dataset experiment; pulse-test accuracy is still to be measured."
+    )
 
     section("Proposed measurement workflow", "current software → future hardware validation")
     steps = [
@@ -1093,6 +1180,8 @@ def render_overview() -> None:
         st.table(pd.DataFrame([
             {"Component": "Dataset import and feature extraction", "Status": "Implemented"},
             {"Component": "Two capacity models and grouped validation", "Status": "Implemented"},
+            {"Component": "Hardware components", "Status": "Acquired"},
+            {"Component": "ESP32 header soldering and circuit assembly", "Status": "Pending"},
             {"Component": "ESP32 communication interface", "Status": "Prepared; bench test pending"},
             {"Component": "Physical pulse-to-SOH calibration", "Status": "Pending hardware"},
         ]), hide_index=True, width="stretch")
@@ -1104,6 +1193,10 @@ def render_overview() -> None:
             "**The next milestone** is collecting paired pulse responses and measured capacities, "
             "then evaluating a pulse-specific model on unseen batteries."
         )
+        st.markdown("**Phase 3 milestones**\n\n"
+                    "1. Complete soldering, assembly and sensor checks.\n"
+                    "2. Verify the pulse waveform and collect paired measurements.\n"
+                    "3. Train the pulse model and evaluate on unseen batteries.")
     note("<b>Scope of this review:</b> the current model estimates capacity from full discharge summaries. "
          "A validated link from short pulse response to SOH still requires paired experimental measurements.")
     with st.expander("Presentation notes and next experiment"):
@@ -1116,6 +1209,11 @@ def render_overview() -> None:
             "temperature, chemistry, rest time and load settings. Keep all records from one battery in the same "
             "training or test group to avoid leakage. Reserve separate batteries for the final evaluation."
         )
+    section("Evaluation handout", "save before your presentation")
+    st.caption("The HTML report includes model results, interactive graphs and review notes. "
+               "It opens in a browser without internet and can be printed to PDF.")
+    st.download_button("Download offline review report", lambda: offline_report(dataset, bundle),
+                       file_name="CELLWISE_phase2_review.html", mime="text/html", on_click="ignore")
     st.download_button("Download review notes", phase2_report(dataset, bundle),
                        file_name="CELLWISE_phase2_review.md", mime="text/markdown")
     st.caption("Dataset reference: [NASA Li-ion Battery Aging Datasets](https://data.nasa.gov/dataset/li-ion-battery-aging-datasets).")

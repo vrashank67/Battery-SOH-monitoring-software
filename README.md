@@ -52,6 +52,15 @@ its error, then show the prepared hardware interface. Finish with the paired
 pulse/reference-capacity experiment needed for the next phase. Download the
 review notes from the overview or read `docs/phase2_review.md`.
 
+Before the evaluation, use **Download offline review report** on Project overview.
+The HTML file includes the model comparison, interactive measured/predicted
+capacity graphs and Phase 3 plan. Open it in a browser without internet, or use
+the browser's Print command to save a PDF. In Dataset validation, select a
+battery and a discharge cycle to explain the corresponding held-out prediction.
+
+Current hardware status: components acquired; ESP32 header soldering, circuit
+assembly and bench validation are pending.
+
 ## Dataset baseline
 
 The bundled NASA PCoE subset contains B0005, B0006, B0007 and B0018: four cells,

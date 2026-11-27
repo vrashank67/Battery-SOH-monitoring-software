@@ -12,6 +12,11 @@ The current deliverable is a software prototype. Physical pulse-to-SOH validatio
 - Validation with battery groups separated where multiple cells are available.
 - An interface and protocol for future ESP32 integration; bench validation is pending.
 
+## Hardware status
+
+Components have been acquired. ESP32 header soldering, circuit assembly and bench testing are pending.
+No physical pulse-to-SOH accuracy has been established.
+
 ## Evidence from the active dataset
 
 Source: NASA PCoE Battery Aging (ARC) - measured discharge cycles
@@ -37,7 +42,7 @@ A small number of batteries limits generalisation. Repeated cycles from one batt
 
 ## Next phase: experimental validation
 
-1. Assemble the pulse rig and verify sensor calibration, timestamps and the actual load waveform.
+1. Solder the ESP32 headers, assemble the pulse rig and verify sensor calibration, timestamps and the actual load waveform.
 2. Record pulse response and a reference full-discharge capacity for each cell at each ageing checkpoint.
 3. Record cell chemistry, rating, state of charge, temperature, rest period and pulse settings.
 4. Extract voltage step, apparent resistance and recovery features using a fixed protocol.
@@ -47,9 +52,12 @@ A small number of batteries limits generalisation. Repeated cycles from one batt
 ## Suggested demonstration (3–4 minutes)
 
 1. Open Project overview and state that Phase 2 delivers software evidence before hardware integration.
-2. Open Dataset validation, compare the two models and explain why a whole battery is held out.
+2. Open Dataset validation, compare the two models and explain why a whole battery is held out. Select a battery and cycle to explain one prediction.
 3. Show the prepared hardware interface and explain which measurements the physical rig must collect.
 4. End with the paired pulse/reference-capacity experiment planned for the next phase.
+
+Before presenting, download the offline HTML review report from Project overview.
+It includes interactive graphs, model results and the Phase 3 plan without requiring internet access.
 
 ## A concise opening statement
 
