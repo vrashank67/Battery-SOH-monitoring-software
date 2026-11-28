@@ -42,7 +42,7 @@ inspection or reprocessing, optionally run:
 |---|---|
 | Project overview | Objective, analysis workflow and dataset evidence |
 | Dataset validation | Two capacity models, held-out predictions, per-battery errors, data import and CSV export |
-| Hardware interface | Future USB serial integration; real device measurements only |
+| Hardware interface | Live USB serial sensor readings, graphs and CSV export |
 
 The interface uses a light background, muted colours, flat cards and labelled
 axes. There are no glowing effects, animated gauges or inferred health grades.
@@ -87,7 +87,19 @@ A one-battery upload uses a random cycle split and is labelled as optimistic.
 These full-discharge results do not establish short-pulse prediction accuracy.
 Capacity-based SOH describes charge storage, not battery safety certification.
 
-## Future hardware interface
+## ESP32 sensor connection
+
+Open **Hardware interface**, select **ADS1115 voltage sketch**, choose the USB
+serial port (COM5 on the integration laptop) and **115200** baud, then press
+**Connect**. Close Arduino Serial Monitor first. The monitor also supports
+INA226 and combined sensor sketches; select the matching output format.
+
+This is a read-only connection with no pulse controls. Missing temperature
+readings show a dash. ADC A0 voltage is displayed without assuming a battery
+divider ratio. Simulated pulse and classification output is excluded from live
+measurements. See [connection instructions](docs/esp32_sensor_connection.md).
+
+## JSON firmware reference
 
 `hardware.py` and `firmware/` retain the ESP32 JSON-lines interface for real
 USB serial measurements. Completed tests show pulse measurements; the
@@ -104,6 +116,7 @@ validated as part of the hardware-free review.
 - `data_loader.py`: NASA MATLAB parsing, summaries and uploaded datasets.
 - `model.py`: Linear Regression, Random Forest and grouped validation.
 - `hardware.py`, `firmware/`: future device integration.
+- `sensor_monitor.py`: read-only reception of the existing Arduino sensor sketches.
 - `docs/phase2_review.md`: presentation notes and validation results.
 
 NASA sources: [Li-ion Battery Aging Datasets](https://data.nasa.gov/dataset/li-ion-battery-aging-datasets)

@@ -22,6 +22,7 @@ import streamlit as st
 import data_loader as dl
 import hardware as hw
 import model as ml
+import sensor_monitor as sm
 
 # --------------------------------------------------------------------------- #
 # Page setup
@@ -240,6 +241,8 @@ st.html('<p class="cw-intro">A software prototype for a proposed short electrica
         'Explore battery ageing data, capacity predictions and model evaluation.</p>')
 if st.session_state.get("workspace") not in (None, "Project overview", "Dataset validation", "Hardware interface"):
     st.session_state.pop("workspace", None)
+if "workspace" not in st.session_state and st.query_params.get("view") == "hardware":
+    st.session_state["workspace"] = "Hardware interface"
 mode = st.segmented_control(
     "Project sections", ["Project overview", "Dataset validation", "Hardware interface"],
     default="Project overview", key="workspace", label_visibility="collapsed",
@@ -793,6 +796,15 @@ A cell at 90 % SOH can still be dangerous.
 # HARDWARE MODE
 # =========================================================================== #
 def render_hardware_mode() -> None:
+    device = st.session_state.get("device")
+    selected = st.selectbox("Arduino sketch format", sm.PROFILES,
+                            disabled=device is not None and device.connected,
+                            help="Choose the format printed by the sketch already on the ESP32. Disconnect before changing it.")
+    render_sensor_mode(selected)
+
+
+def render_controlled_hardware_mode() -> None:
+    """Legacy JSON controls, not exposed during sensor-only circuit bring-up."""
     bundle = None
     note("<b>Device measurements.</b> This interface receives voltage, current and temperature over USB serial. "
          "The full-discharge model is not applied to pulse measurements.")
@@ -852,6 +864,108 @@ def render_hardware_mode() -> None:
 
     st.write("")
     live_panel(device, bundle)
+
+
+def render_sensor_mode(profile: str) -> None:
+    section("Live sensor measurements", "ESP32 over USB serial")
+    st.caption("Reads the Arduino sketch already on your board. No firmware upload or load-control commands are sent.")
+    note("<b>USB sensor check.</b> Keep the battery and load disconnected while the fuse/protection circuit is unfinished. "
+         "This view displays sensor readings only; pulse controls are disabled.")
+    device = st.session_state.get("device")
+    connected = isinstance(device, sm.SensorSerialDevice) and device.connected
+    ports = hw.list_ports()
+    port_col, baud_col, connect_col, refresh_col = st.columns([2, 1, 1, 1], vertical_alignment="bottom")
+    with port_col:
+        if ports:
+            preferred = next((i for i, p in enumerate(ports) if "USB" in p["description"].upper()), 0)
+            port = st.selectbox("Serial port", [p["device"] for p in ports], index=preferred,
+                                format_func=lambda value: next(
+                                    f"{p['device']} — {p['description']}" for p in ports if p["device"] == value),
+                                disabled=connected)
+        else:
+            port = None
+            st.selectbox("Serial port", ["No serial ports detected"], disabled=True)
+    with baud_col:
+        baud = st.selectbox("Baud rate", [115200, 230400, 460800, 9600], disabled=connected)
+    with connect_col:
+        if st.button("Disconnect" if connected else "Connect", key="sensor_connect",
+                     type="primary", width="stretch", disabled=port is None and not connected):
+            if device is not None:
+                device.disconnect()
+            if connected:
+                st.session_state.pop("device", None)
+            else:
+                try:
+                    device = sm.SensorSerialDevice(port, baud, profile)
+                    device.connect()
+                    st.session_state["device"] = device
+                    st.session_state["sensor_samples"] = []
+                    st.session_state.pop("sensor_error", None)
+                except Exception as exc:
+                    st.session_state["sensor_error"] = str(exc)
+            st.rerun()
+    with refresh_col:
+        if st.button("Refresh ports", disabled=connected, width="stretch"):
+            st.rerun()
+    if st.session_state.get("sensor_error"):
+        st.error(st.session_state["sensor_error"])
+    if not connected:
+        st.info("Select the USB port and press Connect. Close Arduino Serial Monitor first if the port is busy.")
+        return
+    sensor_panel(device)
+
+
+@st.fragment(run_every=1)
+def sensor_panel(device) -> None:
+    samples = st.session_state.setdefault("sensor_samples", [])
+    samples.extend(device.poll())
+    del samples[:-6000]
+    if device.last_error:
+        st.error(device.last_error)
+    latest = samples[-1] if samples else {}
+    age = time.monotonic() - latest.get("received_monotonic", time.monotonic())
+    if not device.connected:
+        st.warning("Serial connection lost. The displayed measurements are the last received values.")
+    elif samples and age > 5:
+        st.warning(f"No new sensor sample for {age:.0f} seconds. The values below are the last received readings.")
+    else:
+        st.caption(f"Receiving on {device.port} · {device.baud} baud · {len(samples):,} samples in this session")
+    cols = st.columns(4, gap="medium")
+    readings = [
+        ("ADS1115 A0 voltage", "adc_voltage_v", "V", "ADC input; no battery divider scaling applied", 6),
+        ("INA226 bus voltage", "bus_voltage_v", "V", "Reported by the INA226 sketch", 4),
+        ("INA226 current", "current_a", "A", "Reported current; mA converted to A", 6),
+        ("Temperature", "temperature_c", "°C",
+         "Sensor not connected / no reading received" if latest.get("temperature_c") is None else "Received sensor temperature", 1),
+    ]
+    for col, (label, key, unit, description, digits) in zip(cols, readings):
+        with col:
+            card(label, fmt(latest.get(key), digits), unit, description)
+    st.caption("Only received sensor readings appear here. Pulse simulations and synthetic reuse classifications "
+               "are excluded from these measurements. No SOH is inferred from the ADC voltage alone.")
+    if samples:
+        frame = pd.DataFrame(samples)
+        available = [(label, key, unit) for label, key, unit, _, _ in readings
+                     if key in frame and frame[key].notna().any()]
+        if available:
+            label = st.selectbox("Measurement to plot", [r[0] for r in available], key="sensor_plot")
+            _, column, unit = next(r for r in available if r[0] == label)
+            frame["elapsed_s"] = (frame["timestamp_ms"] - samples[0]["timestamp_ms"]) / 1000
+            fig = go.Figure(go.Scatter(x=frame["elapsed_s"], y=frame[column], mode="lines+markers",
+                                       marker=dict(size=4), line=dict(color=CYAN, width=2.5),
+                                       name=label, connectgaps=False,
+                                       hovertemplate=f"Time: %{{x:.1f}} s<br>{label}: %{{y:.6f}} {unit}<extra></extra>"))
+            fig.update_layout(xaxis_title="Time since first displayed sample (s)",
+                              yaxis_title=f"{label} ({unit})", showlegend=False)
+            chart(fig, 420)
+        export = frame.drop(columns=["received_monotonic", "type"], errors="ignore")
+        st.download_button("Download sensor readings (CSV)", export.to_csv(index=False),
+                           file_name="CELLWISE_sensor_readings.csv", mime="text/csv", on_click="ignore")
+    else:
+        st.info("Port open. Waiting for a complete sensor reading; check the selected sketch format and baud rate.")
+    with st.expander("Raw serial output"):
+        st.caption("Unmodified device text. Any SIMULATED values in this log are not live measurements.")
+        st.code("\n".join(device.raw_lines()) or "Waiting for serial text…", language="text")
 
 
 @st.fragment(run_every=0.6)
