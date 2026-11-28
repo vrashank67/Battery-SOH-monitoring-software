@@ -241,11 +241,10 @@ st.html('<p class="cw-intro">A software prototype for a proposed short electrica
         'Explore battery ageing data, capacity predictions and model evaluation.</p>')
 if st.session_state.get("workspace") not in (None, "Project overview", "Dataset validation", "Hardware interface"):
     st.session_state.pop("workspace", None)
-if "workspace" not in st.session_state and st.query_params.get("view") == "hardware":
-    st.session_state["workspace"] = "Hardware interface"
 mode = st.segmented_control(
     "Project sections", ["Project overview", "Dataset validation", "Hardware interface"],
-    default="Project overview", key="workspace", label_visibility="collapsed",
+    default="Hardware interface" if st.query_params.get("view") == "hardware" else "Project overview",
+    key="workspace", label_visibility="collapsed",
 ) or "Project overview"
 
 
@@ -923,6 +922,11 @@ def sensor_panel(device) -> None:
     if device.last_error:
         st.error(device.last_error)
     latest = samples[-1] if samples else {}
+    if "mosfet_on" in latest:
+        if latest["mosfet_on"]:
+            st.error("The device reports MOSFET ON. This sensor monitor does not control the load.")
+        else:
+            st.caption("Device reports MOSFET OFF on GPIO 10.")
     age = time.monotonic() - latest.get("received_monotonic", time.monotonic())
     if not device.connected:
         st.warning("Serial connection lost. The displayed measurements are the last received values.")

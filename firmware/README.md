@@ -1,5 +1,12 @@
 # ESP32 firmware
 
+For the ESP32-S3 circuit with INA226 at 0x44, ADS1115 at 0x48 and GPIO 8/9/10,
+use [the combined sensor sketch](cellwise_s3_sensors/README.md). It streams both
+sensors and holds GPIO 10 LOW. It has no pulse commands or temperature dependency.
+
+The JSON firmware below is a legacy INA219 design with different wiring. Its
+pin assignments and test controls do not describe the current ESP32-S3 circuit.
+
 Companion sketch for the CELLWISE dashboard (`Hardware Mode`). It speaks the JSON
 protocol implemented in `../hardware.py` over USB serial at **115200 baud**.
 

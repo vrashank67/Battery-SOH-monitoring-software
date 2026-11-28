@@ -5,6 +5,7 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pio/
 
 # Raw NASA archive (re-download with scripts/fetch_nasa.py)
 data/raw/

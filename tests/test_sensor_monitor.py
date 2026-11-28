@@ -54,6 +54,18 @@ class SensorParserTests(unittest.TestCase):
         for line in ["ESP-ROM:esp32s3", "Voltage: nan V", "Voltage: inf V", "Voltage: broken", ""]:
             self.assertIsNone(parser.feed(line))
 
+    def test_combined_firmware_missing_sensor_and_mosfet(self):
+        parser = SensorTextParser(COMBINED_PROFILE)
+        for line in ["LIVE SENSOR READINGS", "INA226 Bus Voltage: Unavailable",
+                     "INA226 Current: Unavailable", "ADS1115 A0 Voltage: 0.0004 V", "MOSFET: OFF"]:
+            self.assertIsNone(parser.feed(line))
+        sample = parser.feed("Temperature: Unavailable")
+        self.assertIsNone(sample["bus_voltage_v"])
+        self.assertIsNone(sample["current_a"])
+        self.assertFalse(sample["mosfet_on"])
+        self.assertEqual(sample["adc_voltage_v"], .0004)
+        self.assertIsNone(parser.feed("----------------"))
+
 
 class SerialFramingTests(unittest.TestCase):
     def test_partial_lines_and_no_commands(self):

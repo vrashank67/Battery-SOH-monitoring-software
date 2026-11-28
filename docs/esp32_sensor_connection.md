@@ -14,6 +14,12 @@ On the laptop used for integration, the ESP32-S3 was detected as **COM5** and
 sent `ADC Value: 3` / `Voltage: 0.0004 V` style messages. Select
 **ADS1115 voltage sketch** for this output. Port numbers can change.
 
+To read INA226 and ADS1115 together, use the
+[combined ESP32-S3 sensor firmware](../firmware/cellwise_s3_sensors/README.md),
+then select **Combined / Smart Battery Sorting sketch**. This sketch uses
+GPIO 8/9 for I2C, retains addresses 0x44/0x48 and commands GPIO 10 LOW. The
+reported MOSFET OFF state is a GPIO command, not a measured gate voltage.
+
 ## Supported formats
 
 | Dashboard choice | Arduino output |
@@ -38,8 +44,9 @@ The graph and exports contain received samples, not generated measurements.
   the live ADC or pulse readings.
 
 The fuse/protection circuit is unfinished. Use this USB sensor check with the
-battery and load disconnected. The integration does not alter GPIO assignments,
-I2C addresses, shunt calibration, firmware, or the MOSFET output.
+battery and load disconnected. The read-only dashboard sends no commands.
+The optional combined firmware retains the supplied sensor pin assignments and
+calibration settings and holds the MOSFET output LOW.
 
 Disconnect the dashboard before opening Serial Monitor or uploading a sketch.
 After switching sketches, select the matching format and reconnect.

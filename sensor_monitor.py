@@ -53,6 +53,9 @@ class SensorTextParser:
             return None
         label, value_text = text.split(":", 1)
         label = label.strip().lower()
+        if label == "mosfet" and value_text.strip().upper() in ("OFF", "ON"):
+            self.fields["mosfet_on"] = value_text.strip().upper() == "ON"
+            return None
         fields = {
             "ina226 bus voltage": "bus_voltage_v", "ina226 voltage": "bus_voltage_v",
             "ads1115 a0 voltage": "adc_voltage_v", "ads1115 voltage": "adc_voltage_v",
@@ -65,9 +68,9 @@ class SensorTextParser:
             key = "adc_voltage_v" if self.profile == ADS_PROFILE else "bus_voltage_v"
         if key is None:
             return None
-        if key == "temperature_c" and value_text.strip().lower() in ("unavailable", "disconnected"):
+        if value_text.strip().lower() in ("unavailable", "disconnected"):
             self.fields[key] = None
-            return self._sample()
+            return self._sample() if key == "temperature_c" else None
         match = re.fullmatch(r"\s*([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\s*([a-zA-Z°]*)\s*", value_text)
         if not match:
             return None
