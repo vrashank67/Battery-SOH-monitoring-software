@@ -797,6 +797,7 @@ A cell at 90 % SOH can still be dangerous.
 def render_hardware_mode() -> None:
     device = st.session_state.get("device")
     selected = st.selectbox("Arduino sketch format", sm.PROFILES,
+                            index=sm.PROFILES.index(sm.COMBINED_PROFILE),
                             disabled=device is not None and device.connected,
                             help="Choose the format printed by the sketch already on the ESP32. Disconnect before changing it.")
     render_sensor_mode(selected)

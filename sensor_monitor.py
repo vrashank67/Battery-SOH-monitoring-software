@@ -27,6 +27,8 @@ class SensorTextParser:
         self.profile = profile
         self.fields: dict = {}
         self.simulated = False
+        self._in_live_block = False
+        self._waiting_for_start = profile == COMBINED_PROFILE
 
     def _sample(self) -> dict | None:
         if not self.fields:
@@ -34,6 +36,8 @@ class SensorTextParser:
         result = {"type": "sensor_sample", "timestamp_ms": int(time.time() * 1000),
                   "received_monotonic": time.monotonic(), **self.fields}
         self.fields = {}
+        if self._in_live_block or self.profile == COMBINED_PROFILE:
+            self._waiting_for_start = True
         return result
 
     def feed(self, line: str) -> dict | None:
@@ -42,17 +46,28 @@ class SensorTextParser:
         if upper == "LIVE SENSOR READINGS":
             self.simulated = False
             self.fields = {}
+            self._in_live_block = True
+            self._waiting_for_start = False
             return None
         if "SIMULAT" in upper or upper.startswith("MODE,V_INITIAL"):
             self.simulated = True
             self.fields = {}
+            self._in_live_block = False
             return None
         if text.startswith(("---", "===")):
-            return self._sample() if not self.simulated else None
+            sample = self._sample() if not self.simulated else None
+            self._in_live_block = False
+            return sample
         if self.simulated or ":" not in text:
             return None
         label, value_text = text.split(":", 1)
         label = label.strip().lower()
+        # A serial connection may start halfway through an existing frame.
+        # Wait for a header or the first field rather than emit a partial row.
+        if self._waiting_for_start:
+            if label not in ("ina226 bus voltage", "ina226 voltage"):
+                return None
+            self._waiting_for_start = False
         if label == "mosfet" and value_text.strip().upper() in ("OFF", "ON"):
             self.fields["mosfet_on"] = value_text.strip().upper() == "ON"
             return None
@@ -81,7 +96,9 @@ class SensorTextParser:
         if key == "current_a" and unit == "ma":
             number /= 1000.0
         self.fields[key] = int(number) if key == "adc_counts" else number
-        if key == "temperature_c" or (self.profile == ADS_PROFILE and key == "adc_voltage_v"):
+        if key == "temperature_c" or (
+            self.profile == ADS_PROFILE and key == "adc_voltage_v" and not self._in_live_block
+        ):
             return self._sample()
         return None
 

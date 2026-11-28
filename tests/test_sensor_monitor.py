@@ -6,6 +6,40 @@ from sensor_monitor import ADS_PROFILE, COMBINED_PROFILE, INA_PROFILE, SensorSer
 
 
 class SensorParserTests(unittest.TestCase):
+    def test_joining_mid_frame_waits_for_next_reading(self):
+        parser = SensorTextParser(COMBINED_PROFILE)
+        for line in ["INA226 Current: -0.000050 A", "ADS1115 A0 Voltage: 0.000375 V",
+                     "Temperature: Unavailable", "----------------"]:
+            self.assertIsNone(parser.feed(line))
+        for line in ["LIVE SENSOR READINGS", "INA226 Bus Voltage: 0.0000 V",
+                     "INA226 Current: -0.000050 A", "ADS1115 A0 Voltage: 0.000375 V"]:
+            self.assertIsNone(parser.feed(line))
+        sample = parser.feed("Temperature: Unavailable")
+        self.assertEqual(sample["bus_voltage_v"], 0)
+        self.assertEqual(sample["adc_voltage_v"], .000375)
+
+    def test_combined_frame_stays_complete_in_every_profile(self):
+        # The screenshot showed a graph with data but empty cards: ADS mode
+        # emitted voltage early, then emitted a second temperature-only frame.
+        lines = ["LIVE SENSOR READINGS", "INA226 Bus Voltage: 0.00125 V",
+                 "INA226 Current: -0.000050 A", "ADS1115 A0 Voltage: 0.000375 V",
+                 "MOSFET: OFF", "Temperature: Unavailable", "----------------"]
+        for profile in (ADS_PROFILE, INA_PROFILE, COMBINED_PROFILE):
+            with self.subTest(profile=profile):
+                parser = SensorTextParser(profile)
+                samples = []
+                for _ in range(3):
+                    for line in lines:
+                        sample = parser.feed(line)
+                        if sample is not None:
+                            samples.append(sample)
+                self.assertEqual(len(samples), 3)
+                for sample in samples:
+                    self.assertEqual(sample["bus_voltage_v"], .00125)
+                    self.assertEqual(sample["current_a"], -.00005)
+                    self.assertEqual(sample["adc_voltage_v"], .000375)
+                    self.assertIsNone(sample["temperature_c"])
+
     def test_actual_ads_sketch(self):
         parser = SensorTextParser(ADS_PROFILE)
         self.assertIsNone(parser.feed("ADC Value: 3"))
